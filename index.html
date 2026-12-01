@@ -193,7 +193,7 @@ function ensureRunap(){if(_runapP)return _runapP;_runapP=(async()=>{
 const runapLayer=L.geoJSON(null,{style:{color:'#cf4c67',weight:2,fillColor:'#e3657e',fillOpacity:.28},onEachFeature:(f,l)=>{const p=f.properties||{};l.bindTooltip('<b>'+esc(p.ap_nombre||'Área protegida')+'</b><br>'+esc(p.ap_categoria||''),{sticky:true})}});
 nationalLayers.runap=runapLayer;
 runapLayer.on('add',()=>{if(runapLayer._loaded)return;runapLayer._loading=true;toast('Cargando áreas protegidas RUNAP…');ensureRunap().then(fc=>{runapLayer._loaded=true;runapLayer.addData(fc);bringPredios();toast('Áreas protegidas RUNAP cargadas')}).catch(e=>{const btn=document.querySelector('[data-national="runap"]');if(btn)btn.classList.remove('on');map.removeLayer(runapLayer);toast('No se pudo cargar RUNAP: '+(e.message||'sin respuesta'))}).finally(()=>{runapLayer._loading=false})});
-const layerState={reserva:true,potencial:true,descartado:true};
+const layerState={reserva:true,potencial:true,descartado:true,'':false};
 const featureLayers=new Map(), imported=L.layerGroup().addTo(map);
 let filtered=[],status='all',selected=null;
 const analysisLayers={};
@@ -233,7 +233,7 @@ function showDetail(r){
  document.getElementById('downloadOne').onclick=()=>downloadJSON(r.name+'.geojson',{type:'FeatureCollection',features:[r.f]});
  document.querySelectorAll('.detail-tab').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.detail-tab').forEach(x=>x.classList.toggle('active',x===btn));document.getElementById('predioPane').hidden=btn.dataset.tab!=='predio';document.getElementById('editPane').hidden=btn.dataset.tab!=='edit';document.getElementById('analysisPane').hidden=btn.dataset.tab!=='analysis';if(btn.dataset.tab==='edit'){document.getElementById('editPane').innerHTML='<p style="padding:20px;color:#667985;font-size:14px;text-align:center">Cargando editor…</p>';try{if(window._metaShowEditor)window._metaShowEditor();}catch(ex){document.getElementById('editPane').innerHTML='<p style="padding:20px;color:#c73845;font-size:13px">Error: '+ex.message+'</p>';}}});
  document.getElementById('runAnalysis').onclick=()=>runTerritorial(r);
- const lyr=featureLayers.get(r.id);if(lyr){map.fitBounds(lyr.getBounds(),{padding:[45,45]});lyr.eachLayer(x=>x.bindPopup(popup(r)).openPopup());}
+ const lyr=featureLayers.get(r.id);if(lyr){map.fitBounds(lyr.getBounds(),{padding:[45,45]});if(map.hasLayer(lyr))lyr.eachLayer(x=>x.bindPopup(popup(r)).openPopup());}
 }
 function buildPicker(kind,containerId,title){
  const host=document.getElementById(containerId),items=records.filter(r=>r.status===kind);
