@@ -46,3 +46,31 @@ begin
     alter publication supabase_realtime add table public.predio_edits;
   end if;
 end $$;
+
+-- ============================================================
+-- PDF por predio: bucket publico (lectura) y escritura solo autorizados
+-- ============================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('predio-pdfs', 'predio-pdfs', true, 20971520, array['application/pdf'])
+on conflict (id) do update
+  set public = true, file_size_limit = 20971520, allowed_mime_types = array['application/pdf'];
+
+drop policy if exists "Public can read predio pdfs" on storage.objects;
+create policy "Public can read predio pdfs"
+  on storage.objects for select to anon, authenticated
+  using (bucket_id = 'predio-pdfs');
+
+drop policy if exists "Authorized can upload predio pdfs" on storage.objects;
+create policy "Authorized can upload predio pdfs"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'predio-pdfs' and (auth.jwt() ->> 'email') in ('jorgeruiz@fcvcol.org', 'kellyorozco@fcvcol.org'));
+
+drop policy if exists "Authorized can update predio pdfs" on storage.objects;
+create policy "Authorized can update predio pdfs"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'predio-pdfs' and (auth.jwt() ->> 'email') in ('jorgeruiz@fcvcol.org', 'kellyorozco@fcvcol.org'));
+
+drop policy if exists "Authorized can delete predio pdfs" on storage.objects;
+create policy "Authorized can delete predio pdfs"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'predio-pdfs' and (auth.jwt() ->> 'email') in ('jorgeruiz@fcvcol.org', 'kellyorozco@fcvcol.org'));
