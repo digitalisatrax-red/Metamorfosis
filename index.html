@@ -218,7 +218,15 @@ const normalize=f=>{const p=f.properties||{},ficha=val(p,'Ficha Catastral','CODI
 const records=fc.features.map(normalize);
 const numLayer=L.layerGroup().addTo(map);
 const _numPt=new Map();
-function numPoint(r){const k=r.id+'|'+(r.f&&r.f.geometry?r.f.geometry.type:'');if(_numPt.has(k))return _numPt.get(k);let c=null;try{c=turf.pointOnFeature(r.f).geometry.coordinates}catch(_e){}_numPt.set(k,c);return c}
+function numPoint(r){const k=r.id+'|'+(r.f&&r.f.geometry?r.f.geometry.type:'');if(_numPt.has(k))return _numPt.get(k);let c=null;try{const g=r.f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates,cl=Math.cos(5.5*Math.PI/180);
+ const dseg=(px,py,a,b)=>{const ax=a[0]*cl,ay=a[1],bx=b[0]*cl,by=b[1],x=px*cl,vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy;let t=L?((x-ax)*vx+(py-ay)*vy)/L:0;t=Math.max(0,Math.min(1,t));const dx=x-(ax+t*vx),dy=py-(ay+t*vy);return dx*dx+dy*dy};
+ const inside=(px,py,rings)=>{let ins=false;for(const ring of rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi))ins=!ins}return ins};
+ const dist=(px,py,rings)=>{let m=Infinity;for(const ring of rings)for(let i=1;i<ring.length;i++){const d=dseg(px,py,ring[i-1],ring[i]);if(d<m)m=d}return m};
+ let best=null,bd=-1;
+ for(const rings of polys){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const q of rings[0]){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+  const scan=(ax,ay,bx,by,n)=>{for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=ax+(bx-ax)*(i+.5)/n,y=ay+(by-ay)*(j+.5)/n;if(!inside(x,y,rings))continue;const d=dist(x,y,rings);if(d>bd){bd=d;best=[x,y]}}};
+  scan(x0,y0,x1,y1,26);if(best){const w=(x1-x0)/26,h=(y1-y0)/26;scan(best[0]-w,best[1]-h,best[0]+w,best[1]+h,10)}}
+ c=best||turf.pointOnFeature(r.f).geometry.coordinates}catch(_e){try{c=turf.pointOnFeature(r.f).geometry.coordinates}catch(_e2){}}_numPt.set(k,c);return c}
 function renderNums(){numLayer.clearLayers();const z=map.getZoom(),zf=Math.pow(2,(z-11)*.45);filtered.forEach(r=>{if(!r.num||!r.f||!r.f.geometry||layerState[r.status]===false)return;const c=numPoint(r);if(!c)return;const base=r.area>400?26:r.area>120?20:r.area>45?15:r.area>25?11:9,fs=Math.max(8,Math.min(42,Math.round(base*zf)));numLayer.addLayer(L.marker([c[1],c[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'num-label',html:'<span style="font-size:'+fs+'px">'+esc(r.num)+'</span>',iconSize:[0,0]})}))})}
 map.on('zoomend',renderNums);
 function renderLegend(){const h=document.getElementById('mapLegend');if(!h)return;h.innerHTML=CATS.filter(c=>c.key!=='').map(c=>'<div><i class="dot sq" style="background:'+esc(c.color)+';border:1px solid '+esc(shade(c.color,.7))+'"></i> '+esc(c.label)+'</div>').join('')+'<div><i class="dot" style="background:#9aa79c;border:1px solid #59685d"></i> Predios base</div><div><i class="dot" style="background:#2780c3"></i> Hidrografía</div>'}
